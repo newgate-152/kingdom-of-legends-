@@ -254,31 +254,4 @@ function update(){
  });
  player.mana=Math.min(100,player.mana+.04);
  if(player.hp<=0){
- player.hp=100;player.x=45;player.y=canvas.height/2;
- document.getElementById("message").textContent="Bumalik ka sa base!";
- }
- document.getElementById("hpBar").style.width=player.hp+"%";
- document.getElementById("manaBar").style.width=player.mana+"%";
- document.getElementById("myBaseBar").style.width=myBase/10+"%";
- document.getElementById("enemyBaseBar").style.width=enemyBase/10+"%";
- if(enemyBase<=0){
- game=false;document.getElementById("message").textContent="🏆 VICTORY! Panalo ka!";
- }
- if(myBase<=0){
- game=false;document.getElementById("message").textContent="DEFEAT! Subukan muli!";
- }
-}
-
-function loop(){
- if(!game)return;
- update();draw();
- requestAnimationFrame(loop);
-}
-document.getElementById("restart").onclick=()=>{
- game=false;kingdom=null;hero=null;
- document.querySelectorAll(".choice").forEach(x=>x.classList.remove("selected"));
- show("kingdomScreen");
-};
-</script>
-</body>
-</html>
+ player.hp=100;player.x=4
