@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="tl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Kingdom of Legends</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#101522;color:white;
+ font-family:Arial,sans-serif;text-align:center;
+}
+h1{color:#f4c75e;text-shadow:0 0 12px #e68b20}
+h2{color:#f4d58a}
+button{
+ background:linear-gradient(#d99b36,#80501a);
+ color:white;border:2px solid #f6d27c;
+ border-radius:12px;padding:12px;
+ font-weight:bold;cursor:pointer;
+}
+button:active{transform:scale(.95)}
+button:disabled{opacity:.4}
+.screen{padding:14px;max-width:900px;margin:auto}
+.hidden{display:none!important}
+.grid{
+ display:grid;grid-template-columns:repeat(2,1fr);
+ gap:10px;margin:15px auto;
+}
+.choice{min-height:90px;font-size:17px}
+.choice.selected{outline:4px solid #fff36b}
+#heroes{grid-template-columns:repeat(3,1fr)}
+.hero{min-height:115px}
+small{display:block;color:#ffe6a0;margin-top:6px}
+#arena{
+ width:100%;height:420px;max-height:60vh;
+ background:#315a38;border:4px solid #d6aa54;
+ border-radius:15px;touch-action:none;
+}
+.stats{display:flex;justify-content:space-around;gap:8px;flex-wrap:wrap}
+.bar{height:12px;background:#444;border-radius:10px;overflow:hidden;width:100px}
+.fill{height:100%;background:#38d65a}
+.mana{background:#329bff}
+.controls{
+ display:flex;justify-content:center;gap:10px;
+ flex-wrap:wrap;margin:12px;
+}
+.controls button{min-width:65px;min-height:55px}
+#message{color:#ffe27c;min-height:25px}
+</style>
+</head>
+<body>
+
+<div id="kingdomScreen" class="screen">
+<h1>⚔ KINGDOM OF LEGENDS ⚔</h1>
+<h2>Pumili ng Kaharian</h2>
+<div class="grid" id="kingdoms"></div>
+<button id="toHeroes">CONTINUE ➜</button>
+</div>
+
+<div id="heroScreen" class="screen hidden">
+<h1>PUMILI NG HERO</h1>
+<p>Pumili ng iyong pangunahing bayani.</p>
+<div class="grid" id="heroes"></div>
+<button id="back">BACK</button>
+<button id="start">START BATTLE ⚔</button>
+</div>
+
+<div id="gameScreen" class="screen hidden">
+<h1>⚔ BATTLEFIELD ⚔</h1>
+<div class="stats">
+ <div>YOUR BASE <div class="bar"><div id="myBaseBar" class="fill"></div></div></div>
+ <div>ENEMY BASE <div class="bar"><div id="enemyBaseBar" class="fill"></div></div></div>
+</div>
+<p id="heroInfo"></p>
+<div class="stats">
+ <div>HP <div class="bar"><div id="hpBar" class="fill"></div></div></div>
+ <div>MANA <div class="bar"><div id="manaBar" class="fill mana"></div></div></div>
+</div>
+<canvas id="arena"></canvas>
+<p id="message">Wasakin ang enemy base!</p>
+<div class="controls">
+<button id="left">⬅</button>
+<button id="up">⬆</button>
+<button id="down">⬇</button>
+<button id="right">➡</button>
+<button id="attack">ATTACK</button>
+</div>
+<div class="controls">
+<button class="skill" data-skill="0">SKILL 1</button>
+<button class="skill" data-skill="1">SKILL 2</button>
+<button class="skill" data-skill="2">SKILL 3</button>
+<button id="recall">RECALL</button>
+</div>
+<button id="restart">NEW GAME</button>
+</div>
+
+<script>
+const kingdoms=[
+["🔥","Kaharian ng Apoy","Fire"],
+["❄️","Kaharian ng Yelo","Ice"],
+["🌿","Kaharian ng Kalikasan","Nature"],
+["🌑","Kaharian ng Dilim","Dark"],
+["⚡","Kaharian ng Kulog","Thunder"],
+["🌊","Kaharian ng Tubig","Water"]
+];
+
+const heroes=[
+["🔥","Ignar","Fighter"],["🌋","Volkara","Mage"],
+["❄️","Frostia","Mage"],["🧊","Glacius","Tank"],
+["🌿","Sylvara","Support"],["🏹","Thorn","Marksman"],
+["🌑","Noctis","Assassin"],["👹","Dread","Fighter"],
+["⚡","Raijin","Mage"],["🛡️","Titan","Tank"],
+["🌊","Aquaria","Support"],["🏹","Storm","Marksman"]
+];
+
+let kingdom=null,hero=null,game=false;
+let player={x:100,y:210,hp:100,mana:100};
+let allies=[],enemies=[],minions=[];
+let myBase=1000,enemyBase=1000;
+let keys={};
+let lastSpawn=0,lastTime=0;
+const canvas=document.getElementById("arena");
+const ctx=canvas.getContext("2d");
+
+function show(id){
+ ["kingdomScreen","heroScreen","gameScreen"].forEach(x=>
+ document.getElementById(x).classList.add("hidden"));
+ document.getElementById(id).classList.remove("hidden");
+}
+
+function makeChoices(){
+ kingdoms.forEach((k,i)=>{
+ let b=document.createElement("button");
+ b.className="choice";
+ b.innerHTML=k[0]+"<br>"+k[1];
+ b.onclick=()=>{
+ kingdom=i;
+ document.querySelectorAll("#kingdoms button").forEach(x=>x.classList.remove("selected"));
+ b.classList.add("selected");
+ };
+ document.getElementById("kingdoms").appendChild(b);
+ });
+ heroes.forEach((h,i)=>{
+ let b=document.createElement("button");
+ b.className="choice hero";
+ b.innerHTML=h[0]+"<br>"+h[1]+"<small>"+h[2]+"</small>";
+ b.onclick=()=>{
+ hero=i;
+ document.querySelectorAll("#heroes button").forEach(x=>x.classList.remove("selected"));
+ b.classList.add("selected");
+ };
+ document.getElementById("heroes").appendChild(b);
+ });
+}
+makeChoices();
+
+document.getElementById("toHeroes").onclick=()=>{
+ if(kingdom===null)return alert("Pumili muna ng kaharian!");
+ show("heroScreen");
+};
+document.getElementById("back").onclick=()=>show("kingdomScreen");
+document.getElementById("start").onclick=()=>{
+ if(hero===null)return alert("Pumili muna ng hero!");
+ beginGame();
+};
+
+function beginGame(){
+ player={x:100,y:210,hp:100,mana:100};
+ myBase=1000;enemyBase=1000;
+ allies=[];enemies=[];minions=[];
+ for(let i=0;i<3;i++){
+ allies.push({x:90,y:100+i*100,hp:100,max:100,emoji:["🛡️","🏹","🔮"][i],team:0});
+ enemies.push({x:canvas.width-90,y:100+i*100,hp:100,max:100,emoji:["👹","🏹","🔮"][i],team:1});
+ }
+ game=true;
+ document.getElementById("heroInfo").textContent=
+ heroes[hero][0]+" "+heroes[hero][1]+" | "+heroes[hero][2]+" | "+kingdoms[kingdom][1];
+ document.getElementById("message").textContent="Laban! Wasakin ang kalabang base!";
+ show("gameScreen");
+ resize();
+ requestAnimationFrame(loop);
+}
+
+function resize(){
+ let r=canvas.getBoundingClientRect();
+ canvas.width=Math.max(300,r.width);
+ canvas.height=Math.max(250,r.height);
+}
+window.addEventListener("resize",resize);
+
+function spawn(){
+ let side=Math.random()<.5?0:1;
+ minions.push({
+ x:side?canvas.width-65:65,
+ y:80+Math.random()*(canvas.height-160),
+ team:side,hp:35
+ });
+}
+
+function move(dx,dy){
+ if(!game)return;
+ player.x=Math.max(20,Math.min(canvas.width-20,player.x+dx));
+ player.y=Math.max(20,Math.min(canvas.height-20,player.y+dy));
+}
+["left","right","up","down"].forEach(id=>{
+ let dx=id==="left"?-5:id==="right"?5:0;
+ let dy=id==="up"?-5:id==="down"?5:0;
+ const b=document.getElementById(id);
+ b.onpointerdown=e=>{e.preventDefault();keys[id]=true};
+ b.onpointerup=()=>keys[id]=false;
+ b.onpointerleave=()=>keys[id]=false;
+});
+
+function attack(){
+ if(!game)return;
+ let target=enemies.find(e=>Math.hypot(e.x-player.x,e.y-player.y)<110);
+ if(target){
+ target.hp-=25;
+ if(target.hp<=0)enemies.splice(enemies.indexOf(target),1);
+ document.getElementById("message").textContent="Tinamaan ang kalaban!";
+ }else{
+ enemyBase=Math.max(0,enemyBase-10);
+ document.getElementById("message").textContent="Inatake ang enemy base!";
+ }
+}
+document.getElementById("attack").onclick=attack;
+
+function skill(n){
+ if(!game)return;
+ let cost=[20,30,40][n];
+ if(player.mana<cost)return;
+ player.mana-=cost;
+ let damage=[35,55,80][n];
+ enemies.forEach(e=>e.hp-=damage);
+ enemies=enemies.filter(e=>e.hp>0);
+ minions=minions.filter(m=>{
+ if(m.team===1){m.hp-=damage;return m.hp>0}
+ return true;
+ });
+ enemyBase=Math.max(0,enemyBase-damage);
+ document.getElementById("message").textContent=
+ "SKILL "+(n+1)+"! Damage: "+damage;
+}
+document.querySelectorAll(".skill").forEach(b=>{
+ b.onclick=()=>skill(Number(b.dataset.skill));
+});
+
+document.getElementById("recall").onclick=()=>{
+ if(!game)return;
+ player.x=45;player.y=canvas.height/2;
+ player.hp=Math.min(100,player.hp+35);
+ player.mana=Math.min(100,player.mana+35);
+};
+
+function draw(){
+ ctx.clearRect(0,0,canvas.width,canvas.height);
+ ctx.fillStyle="#386b42";ctx.fillRect(0,0,canvas.width,canvas.height);
+ ctx.fillStyle="#a88b50";ctx.fillRect(0,canvas.height/2-30,canvas.width,60);
+ ctx.strokeStyle="#d8c28a";ctx.setLineDash([12,12]);
+ ctx.beginPath();ctx.moveTo(0,canvas.height/2);ctx.lineTo(canvas.width,canvas.height/2);ctx.stroke();ctx.setLineDash([]);
+
+ function base(x,color,name){
+ ctx.fillStyle=color;ctx.fillRect(x-23,canvas.height/2-38,46,76);
+ ctx.fillStyle="white";ctx.font="12px Arial";ctx.fillText(name,x-20,canvas.height/2+55);
+ }
+ base(30,"#2e91dc","ALLY");
+ base(canvas.width-30,"#d34a42","ENEMY");
+
+ function unit(x,y,emoji,color){
+ ctx.font="27px Arial";ctx.textAlign="center";
+ ctx.fillText(emoji,x,y+8);
+ }
+ allies.forEach(a=>unit(a.x,a.y,a.emoji,"blue"));
+ enemies.forEach(e=>unit(e.x,e.y,e.emoji,"red"));
+ minions.forEach(m=>unit(m.x,m.y,m.team?"👹":"🗡️"));
+ unit(player.x,player.y,heroes[hero][0]);
+ ctx.textAlign="left";
+ ctx.font="12px Arial";
+ ctx.fillStyle="white";
+ ctx.fillText("YOU",player.x-15,player.y-22);
+}
+
+function update(){
+ if(keys.left)move(-3,0);
+ if(keys.right)move(3,0);
+ if(keys.up)move(0,-3);
+ if(keys.down)move(0,3);
+
+ let now=Date.now();
+ if(now-lastSpawn>3500){
+ spawn();lastSpawn=now;
+ }
+ minions.forEach(m=>{
+ m.x+=m.team?-0.8:0.8;
+ if(m.team===1&&m.x<80)myBase=Math.max(0,myBase-1);
+ if(m.team===0&&m.x>canvas.width-80)enemyBase=Math.max(0,enemyBase-1);
+ });
+ minions=minions.filter(m=>m.x>0&&m.x<canvas.width);
+ enemies.forEach(e=>{
+ let dx=player.x-e.x,dy=player.y-e.y;
+ let d=Math.hypot(dx,dy);
+ if(d>40){e.x+=dx/d*.35;e.y+=dy/d*.35}
+ else player.hp-=.02;
+ });
+ player.mana=Math.min(100,player.mana+.04);
+ if(player.hp<=0){
+ player.hp=100;player.x=45;player.y=canvas.height/2;
+ document.getElementById("message").textContent="Bumalik ka sa base!";
+ }
+ document.getElementById("hpBar").style.width=player.hp+"%";
+ document.getElementById("manaBar").style.width=player.mana+"%";
+ document.getElementById("myBaseBar").style.width=myBase/10+"%";
+ document.getElementById("enemyBaseBar").style.width=enemyBase/10+"%";
+ if(enemyBase<=0){
+ game=false;document.getElementById("message").textContent="🏆 VICTORY! Panalo ka!";
+ }
+ if(myBase<=0){
+ game=false;document.getElementById("message").textContent="DEFEAT! Subukan muli!";
+ }
+}
+
+function loop(){
+ if(!game)return;
+ update();draw();
+ requestAnimationFrame(loop);
+}
+document.getElementById("restart").onclick=()=>{
+ game=false;kingdom=null;hero=null;
+ document.querySelectorAll(".choice").forEach(x=>x.classList.remove("selected"));
+ show("kingdomScreen");
+};
+</script>
+</body>
+</html>
