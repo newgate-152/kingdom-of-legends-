@@ -3,261 +3,37 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Kingdom of Legends: Rise of Gods</title>
-    <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; font-family: Arial, sans-serif; }
-        body { width: 100vw; height: 100vh; overflow: hidden; }
-        .screen { position: absolute; inset: 0; display: none; }
-        .screen.active { display: block; }
-
-        /* LOADING */
-        #loading { background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-        #loading h1 { color: #ffd700; font-size: 42px; margin-bottom: 10px; }
-        #loading h2 { color: #87ceeb; font-size: 22px; margin-bottom: 30px; }
-        .bar { width: 300px; height: 12px; background: #333; border-radius: 6px; overflow: hidden; }
-        .bar-fill { height: 100%; width: 0; background: linear-gradient(90deg, #ffd700, #ff8c00); animation: load 3s forwards; }
-        @keyframes load { 100% { width: 100%; } }
-        .loading-text { color: #ffd700; margin-top: 15px; animation: pulse 1.5s infinite; }
-        @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.5; } }
-
-        /* MAIN LOBBY */
-        #lobby {
-            background: linear-gradient(135deg, #1a0f2e, #2e1b4d);
-            display: flex; flex-direction: column; align-items: center; justify-content: center;
-        }
-        .profile {
-            position: absolute; top: 20px; left: 20px;
-            display: flex; gap: 12px; align-items: center;
-            background: rgba(0,0,0,0.5); padding: 10px 18px; border-radius: 10px; border: 2px solid #ffd700;
-        }
-        .avatar {
-            width: 50px; height: 50px; border-radius: 50%; background: linear-gradient(135deg, #d35400, #e67e22);
-            display: flex; align-items: center; justify-content: center; font-size: 24px; border: 2px solid #ffd700;
-        }
-        .p-name { color: #fff; font-size: 16px; font-weight: bold; }
-        .p-rank { color: #ffd700; font-size: 14px; }
-        .currency { position: absolute; top: 20px; right: 20px; display: flex; gap: 10px; }
-        .cur { background: rgba(0,0,0,0.5); padding: 6px 12px; border-radius: 20px; color: #fff; font-size: 14px; }
-        #lobby h1 { color: #ffd700; font-size: 48px; margin-bottom: 10px; text-shadow: 0 0 20px rgba(255,215,0,0.5); }
-        #lobby p { color: #87ceeb; font-size: 20px; margin-bottom: 50px; }
-        .mode-btns { display: flex; gap: 30px; }
-        .btn {
-            padding: 20px 50px; font-size: 22px; font-weight: bold; border: none; border-radius: 10px;
-            cursor: pointer; transition: 0.3s;
-        }
-        .btn:hover { transform: scale(1.05); }
-        .classic { background: linear-gradient(135deg, #1e88e5, #42a5f5); color: white; }
-        .ranked { background: linear-gradient(135deg, #ffd700, #ff8c00); color: #2c1050; }
-        .rank-info {
-            margin-top: 40px; background: rgba(0,0,0,0.5); padding: 20px 30px; border-radius: 10px; border: 2px solid #ffd700;
-        }
-        .rank-info h3 { color: #ffd700; text-align: center; margin-bottom: 15px; }
-        .ranks { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
-        .r { padding: 6px 12px; border-radius: 6px; font-weight: bold; font-size: 14px; }
-        .r.beginner { background: #7f8c8d; color: white; }
-        .r.warrior { background: #27ae60; color: white; }
-        .r.elite { background: #3498db; color: white; }
-        .r.master { background: #9b59b6; color: white; }
-        .r.grandmaster { background: linear-gradient(135deg, #ffd700, #ff8c00); color: #222; }
-
-        /* MATCHMAKING */
-        #matchmaking {
-            background: linear-gradient(135deg, #1a0f2e, #2e1b4d);
-            display: flex; flex-direction: column; align-items: center; justify-content: center;
-        }
-        #matchmaking h2 { color: #ffd700; font-size: 32px; margin-bottom: 20px; }
-        .status { color: #fff; font-size: 18px; margin-bottom: 40px; }
-        .teams { display: flex; gap: 40px; margin-bottom: 30px; }
-        .team {
-            background: rgba(0,0,0,0.5); padding: 20px; border-radius: 10px; border-width: 2px; border-style: solid; min-width: 180px;
-        }
-        .team h3 { text-align: center; margin-bottom: 12px; }
-        .blue { border-color: #42a5f5; }
-        .blue h3 { color: #42a5f5; }
-        .red { border-color: #ef5350; }
-        .red h3 { color: #ef5350; }
-        .slot { padding: 6px 8px; margin: 4px 0; background: rgba(255,255,255,0.05); border-radius: 4px; color: #ccc; font-size: 14px; }
-        .ai { font-size: 11px; color: #888; }
-        .note { color: #ffd700; font-size: 14px; margin-bottom: 30px; text-align: center; max-width: 350px; }
-        .action-btn {
-            padding: 12px 40px; font-size: 18px; font-weight: bold; border: none; border-radius: 8px; cursor: pointer;
-            background: linear-gradient(135deg, #27ae60, #2ecc71); color: white; display: none;
-        }
-        .action-btn.show { display: block; }
-        .back { margin-top: 15px; padding: 8px 20px; background: #444; border: none; border-radius: 6px; color: white; cursor: pointer; }
-
-        /* HERO SELECT */
-        #hero-select {
-            background: linear-gradient(180deg, #050518, #101030, #050518); padding: 15px;
-        }
-        .hs-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-        .hs-top h2 { color: #ffd700; font-size: 24px; }
-        .timer-box {
-            display: flex; gap: 8px; align-items: center; background: rgba(0,0,0,0.6);
-            padding: 6px 16px; border-radius: 20px; border: 2px solid rgba(255,215,0,0.4);
-        }
-        .timer-text { color: #fff; font-size: 14px; }
-        .timer { color: #ffd700; font-size: 26px; font-weight: bold; min-width: 40px; text-align: center; }
-        .hs-main { display: flex; gap: 15px; height: calc(100vh - 80px); }
-        .team-slots { display: flex; flex-direction: column; gap: 8px; width: 110px; }
-        .h-slot {
-            width: 100px; height: 120px; background: rgba(20,20,45,0.7); border: 2px solid rgba(255,255,255,0.15);
-            border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #444; font-size: 24px;
-        }
-        .h-slot.me { border-color: #ffd700; box-shadow: 0 0 8px rgba(255,215,0,0.3); }
-        .preview { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-        .preview-img {
-            width: 300px; height: 380px; background: rgba(0,0,0,0.4); border-radius: 10px; border: 4px solid #ffd700;
-            display: flex; align-items: center; justify-content: center; font-size: 60px; color: #ffd700;
-        }
-        .preview-name { color: #ffd700; font-size: 28px; margin-top: 15px; font-weight: bold; }
-        .preview-role { color: #87ceeb; font-size: 16px; margin-top: 5px; }
-        .hero-list { width: 340px; overflow-y: auto; }
-        .hero-list h3 { color: #fff; margin-bottom: 10px; font-size: 16px; }
-        .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-        .h-card {
-            aspect-ratio: 3/4; background: rgba(40,40,80,0.6); border-radius: 6px;
-            display: flex; flex-direction: column; align-items: center; justify-content: center;
-            border: 3px solid transparent; cursor: pointer; transition: 0.2s;
-        }
-        .h-card:hover { border-color: rgba(255,215,0,0.4); }
-        .h-card.selected { border-color: #ffd700; box-shadow: 0 0 12px rgba(255,215,0,0.3); }
-        .h-icon { font-size: 36px; margin-bottom: 6px; }
-        .h-label { color: #fff; font-size: 12px; }
-        .hs-btns { position: absolute; bottom: 20px; right: 20px; display: flex; gap: 12px; }
-        .hs-btn {
-            padding: 10px 24px; font-size: 16px; font-weight: bold; border: none; border-radius: 6px; cursor: pointer;
-        }
-        .lock { background: linear-gradient(135deg, #27ae60, #2ecc71); color: white; }
-        .battle { background: linear-gradient(135deg, #ffd700, #ff8c00); color: #222; display: none; }
-        .battle.show { display: block; }
-
-        /* BATTLE MAP */
-        #battle { background: #222; display: flex; align-items: center; justify-content: center; }
-        .map-area {
-            width: 100%; height: 100%; background: linear-gradient(180deg, #1a4a1a, #2a6a2a);
-            display: flex; align-items: center; justify-content: center; position: relative;
-        }
-        .map-label { color: #ffd700; font-size: 28px; text-align: center; }
-        .back-btn {
-            position: absolute; top: 15px; right: 15px; padding: 8px 16px; background: rgba(0,0,0,0.6);
-            border: 1px solid #888; color: white; border-radius: 6px; cursor: pointer;
-        }
-    </style>
+    <title>MOBA Games Like Mobile Legends</title>
+    <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-
-    <!-- LOADING -->
-    <div id="loading" class="screen active">
-        <h1>KINGDOM OF LEGENDS</h1>
-        <h2>RISE OF GODS</h2>
-        <div class="bar"><div class="bar-fill"></div></div>
-        <p class="loading-text">LOADING GAME...</p>
-    </div>
-
-    <!-- MAIN LOBBY -->
-    <div id="lobby" class="screen">
-        <div class="profile">
-            <div class="avatar">🔥</div>
-            <div>
-                <div class="p-name">Newgate</div>
-                <div class="p-rank">🏅 BEGINNER</div>
-            </div>
-        </div>
-        <div class="currency">
-            <div class="cur">💰 642,155</div>
-            <div class="cur">💎 165,800</div>
-        </div>
-        <h1>KINGDOM OF LEGENDS</h1>
-        <p>Choose Your Game Mode</p>
-        <div class="mode-btns">
-            <button class="btn classic" onclick="goToMatchmaking('classic')">⚔️ CLASSIC</button>
-            <button class="btn ranked" onclick="goToMatchmaking('ranked')">🏆 RANKED</button>
-        </div>
-        <div class="rank-info">
-            <h3>🏆 RANK PROGRESS</h3>
-            <div class="ranks">
-                <span class="r beginner">BEGINNER</span>
-                <span class="r warrior">WARRIOR</span>
-                <span class="r elite">ELITE</span>
-                <span class="r master">MASTER</span>
-                <span class="r grandmaster">GRANDMASTER</span>
-            </div>
-        </div>
-    </div>
-
-    <!-- MATCHMAKING -->
-    <div id="matchmaking" class="screen">
-        <h2 id="mode-title">🔍 FINDING MATCH...</h2>
-        <p class="status pulse" id="search-status">Searching for players...</p>
-        <div class="teams">
-            <div class="team blue">
-                <h3>🔵 YOUR TEAM</h3>
-                <div class="slot">👤 You (Newgate)</div>
-                <div class="slot" id="t2">Searching...</div>
-                <div class="slot" id="t3">Searching...</div>
-                <div class="slot" id="t4">Searching...</div>
-                <div class="slot" id="t5">Searching...</div>
-            </div>
-            <div class="team red">
-                <h3>🔴 ENEMY TEAM</h3>
-                <div class="slot ai">🤖 AI Player</div>
-                <div class="slot ai">🤖 AI Player</div>
-                <div class="slot ai">🤖 AI Player</div>
-                <div class="slot ai">🤖 AI Player</div>
-                <div class="slot ai">🤖 AI Player</div>
-            </div>
-        </div>
-        <p class="note">💡 Note: If no players found, AI will fill the remaining slots</p>
-        <button class="action-btn" id="found-btn" onclick="goToHeroSelect()">✅ MATCH FOUND — ENTER SELECTION</button>
-        <button class="back" onclick="goBackToLobby()">← Back to Lobby</button>
-    </div>
-
-    <!-- HERO SELECTION -->
-    <div id="hero-select" class="screen">
-        <div class="hs-top">
-            <h2>CHOOSE YOUR HERO</h2>
-            <div class="timer-box">
-                <span class="timer-text">TIME</span>
-                <span class="timer" id="hs-timer">30</span>
-            </div>
-        </div>
-        <div class="hs-main">
-            <div class="team-slots">
-                <div class="h-slot me">👤</div>
-                <div class="h-slot">?</div>
-                <div class="h-slot">?</div>
-                <div class="h-slot">?</div>
-                <div class="h-slot">?</div>
-            </div>
-            <div class="preview">
-                <div class="preview-img" id="preview-icon">🔥</div>
-                <div class="preview-name" id="preview-name">IGNAR</div>
-                <div class="preview-role" id="preview-role">Fighter • Fire Warrior</div>
-            </div>
-            <div class="hero-list">
-                <h3>AVAILABLE HEROES</h3>
-                <div class="grid">
-                    <div class="h-card selected" data-hero="Ignar" data-role="Fighter • Fire Warrior" data-icon="🔥" onclick="selectHero(this)">
-                        <div class="h-icon">🔥</div>
-                        <div class="h-label">IGNAR</div>
-                    </div>
-                    <div class="h-card" data-hero="Pyra" data-role="Mage • Flame Weaver" data-icon="🔸" onclick="selectHero(this)">
-                        <div class="h-icon">🔸</div>
-                        <div class="h-label">PYRA</div>
-                    </div>
-                    <div class="h-card" data-hero="Thalor" data-role="Tank • Iron Shield" data-icon="🛡️" onclick="selectHero(this)">
-                        <div class="h-icon">🛡️</div>
-                        <div class="h-label">THALOR</div>
-                    </div>
-                    <div class="h-card" data-hero="Neria" data-role="Support • Life Keeper" data-icon="🌿" onclick="selectHero(this)">
-                        <div class="h-icon">🌿</div>
-                        <div class="h-label">NERIA</div>
-                    </div>
-                    <div class="h-card" data-hero="Frosthane" data-role="Fighter • Ice Blade" data-icon="❄️" onclick="selectHero(this)">
-                        <div class="h-icon">❄️</div>
-                        <div class="h-label">FROSTHANE</div>
-                    </div>
-                    <div class="h-card" data-hero="Crystalia" data-role="Support • Crystal Guardian" data-icon="💎" onclick="selectHero(this)">
-                        <div class="h-icon">💎</div>
-                        <div class="
+    <header>
+        <h1>MOBA Games Similar to Mobile Legends</h1>
+    </header>
+    <main>
+        <section>
+            <h2>1. Arena of Valor</h2>
+            <p>Arena of Valor is a popular mobile MOBA that offers fast-paced gameplay and a variety of heroes.</p>
+        </section>
+        <section>
+            <h2>2. League of Legends: Wild Rift</h2>
+            <p>Wild Rift brings the classic League of Legends experience to mobile devices with optimized controls and gameplay.</p>
+        </section>
+        <section>
+            <h2>3. Vainglory</h2>
+            <p>Vainglory features stunning graphics and a deep strategic gameplay experience, making it a favorite among MOBA fans.</p>
+        </section>
+        <section>
+            <h2>4. Heroes of the Storm</h2>
+            <p>While primarily a PC game, Heroes of the Storm offers a unique blend of characters from Blizzard's franchises.</p>
+        </section>
+        <section>
+            <h2>5. Mobile Legends: Bang Bang</h2>
+            <p>Mobile Legends itself remains a top choice for many players, known for its accessibility and engaging gameplay.</p>
+        </section>
+    </main>
+    <footer>
+        <p>&copy; 2023 MOBA Games. All rights reserved.</p>
+    </footer>
+</body>
+</html>
