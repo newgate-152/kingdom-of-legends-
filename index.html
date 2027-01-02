@@ -1,345 +1,272 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Kingdom of Legends</title>
-<style>
-*{box-sizing:border-box}
-body{margin:0;overflow:hidden;background:#071323;color:white;font-family:Arial}
-canvas{display:block}
-#menu{position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;text-align:center;background:radial-gradient(circle,#164d70,#071323 75%)}
-.panel{width:90%;max-width:430px;padding:28px;background:#10243bee;border:2px solid #65caff;border-radius:20px;box-shadow:0 0 30px #168aff66}
-h1{color:#8ce5ff;font-size:28px;text-shadow:0 0 15px #168aff}
-button{color:white;background:linear-gradient(135deg,#168cda,#17417d);border:2px solid #91ddff;border-radius:13px;padding:13px 17px;font-weight:bold}
-#start{font-size:20px;width:90%;margin-top:12px}
-#hud{display:none;position:fixed;inset:0;pointer-events:none}
-#top{position:absolute;top:8px;left:50%;transform:translateX(-50%);padding:9px 18px;border-radius:12px;background:#061a30dd;border:1px solid #64bfff;font-weight:bold;white-space:nowrap}
-#map{position:absolute;top:10px;left:10px;width:105px;height:105px;border:2px solid #7bd4ff;border-radius:9px;background:#214a37}
-#msg{position:absolute;top:125px;left:50%;transform:translateX(-50%);font-weight:bold;color:#ffec9c;text-shadow:0 2px 5px black;white-space:nowrap}
-#health{position:absolute;bottom:150px;left:50%;transform:translateX(-50%);width:170px;text-align:center;font-size:12px}
-#bar{height:9px;background:#381c24;border:1px solid white;border-radius:8px;overflow:hidden}
-#hp{height:100%;width:100%;background:#3de875}
-#controls{position:absolute;bottom:16px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:end}
-#joy{width:112px;height:112px;border:2px solid #a7e2ff99;border-radius:50%;background:#8edbff33;position:relative;pointer-events:auto;touch-action:none}
-#knob{width:45px;height:45px;position:absolute;left:31px;top:31px;border-radius:50%;background:#4bafff;border:2px solid white}
-.actions{display:flex;align-items:end;gap:5px;pointer-events:auto}
-.act{width:48px;height:48px;border-radius:50%;font-size:10px;padding:3px}
-.big{width:66px;height:66px;background:linear-gradient(#ffb52d,#a33a10)}
-#loading{font-size:13px;color:#bde9ff;margin-top:15px}
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kingdom of Legends: Rise of Gods</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Arial, sans-serif; user-select: none; }
+        body { overflow: hidden; width: 100vw; height: 100vh; }
+        .screen { position: absolute; inset: 0; display: none; }
+        .screen.active { display: block; }
+
+        /* ========== LOADING SCREEN ========== */
+        #loading-screen {
+            background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center;
+            z-index: 100;
+        }
+        .loading-bg { width: 90%; max-width: 800px; border-radius: 12px; }
+        .loading-bar-container {
+            width: 300px; height: 12px; background: #333; border-radius: 6px; margin-top: 30px; overflow: hidden;
+        }
+        .loading-bar {
+            height: 100%; width: 0; background: linear-gradient(90deg, #ffd700, #ff8c00); border-radius: 6px;
+            animation: load 3s forwards;
+        }
+        @keyframes load {
+            0% { width: 0; }
+            100% { width: 100%; }
+        }
+        .loading-text { color: #ffd700; margin-top: 15px; font-size: 18px; letter-spacing: 2px; }
+
+        /* ========== MAIN LOBBY ========== */
+        #main-lobby {
+            background: linear-gradient(135deg, #1a0f2e, #2e1b4d); display: flex; flex-direction: column; align-items: center;
+            justify-content: center; position: relative;
+        }
+        .lobby-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.3; }
+        .lobby-content { position: relative; z-index: 1; text-align: center; }
+        .game-logo { font-size: 48px; color: #ffd700; font-weight: bold; text-shadow: 0 0 20px rgba(255,215,0,0.5); margin-bottom: 10px; }
+        .game-sub { font-size: 22px; color: #87ceeb; margin-bottom: 50px; }
+        .profile-top {
+            position: absolute; top: 20px; left: 20px; display: flex; align-items: center; gap: 15px;
+            background: rgba(0,0,0,0.5); padding: 12px 20px; border-radius: 12px; border: 2px solid #ffd700;
+        }
+        .avatar { width: 60px; height: 60px; border-radius: 50%; background: linear-gradient(135deg, #d35400, #e67e22); display: flex; align-items: center; justify-content: center; font-size: 28px; border: 3px solid #ffd700; }
+        .player-info h2 { color: #fff; font-size: 18px; }
+        .player-rank { color: #ffd700; font-size: 16px; font-weight: bold; }
+        .currency-top {
+            position: absolute; top: 20px; right: 20px; display: flex; gap: 15px;
+        }
+        .cur-box {
+            background: rgba(0,0,0,0.5); padding: 8px 15px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.2);
+            color: #fff; font-weight: bold;
+        }
+        .mode-buttons { display: flex; gap: 40px; margin-top: 40px; }
+        .mode-btn {
+            padding: 25px 60px; font-size: 24px; font-weight: bold; border: none; border-radius: 12px; cursor: pointer;
+            transition: all 0.3s ease; box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+        }
+        .mode-btn:hover { transform: translateY(-5px) scale(1.05); }
+        .classic-btn { background: linear-gradient(135deg, #1e88e5, #42a5f5); color: white; }
+        .ranked-btn { background: linear-gradient(135deg, #ffd700, #ff8c00); color: #2c1050; }
+        .rank-info {
+            margin-top: 40px; background: rgba(0,0,0,0.5); padding: 20px 40px; border-radius: 12px; border: 2px solid #ffd700;
+        }
+        .rank-info h3 { color: #ffd700; margin-bottom: 15px; font-size: 20px; }
+        .rank-list { display: flex; gap: 15px; justify-content: center; flex-wrap: wrap; }
+        .rank-tag { padding: 8px 16px; border-radius: 8px; font-weight: bold; }
+        .beginner { background: #7f8c8d; color: white; }
+        .warrior { background: #27ae60; color: white; }
+        .elite { background: #3498db; color: white; }
+        .master { background: #9b59b6; color: white; }
+        .grandmaster { background: linear-gradient(135deg, #ffd700, #ff8c00); color: #222; }
+
+        /* ========== MATCHMAKING SCREEN ========== */
+        #matchmaking-screen {
+            background: linear-gradient(135deg, #1a0f2e, #2e1b4d); display: flex; flex-direction: column; align-items: center;
+            justify-content: center;
+        }
+        .match-title { font-size: 36px; color: #ffd700; margin-bottom: 30px; }
+        .searching-text { font-size: 22px; color: #fff; margin-bottom: 40px; }
+        .pulse { animation: pulse 1.5s infinite; }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        .team-container { display: flex; gap: 40px; margin-bottom: 40px; }
+        .team-box {
+            background: rgba(0,0,0,0.5); padding: 25px; border-radius: 12px; border: 2px solid; min-width: 200px;
+        }
+        .team-box.blue { border-color: #42a5f5; }
+        .team-box.red { border-color: #ef5350; }
+        .team-title { font-size: 20px; font-weight: bold; margin-bottom: 15px; text-align: center; }
+        .blue .team-title { color: #42a5f5; }
+        .red .team-title { color: #ef5350; }
+        .player-slot {
+            display: flex; align-items: center; gap: 10px; padding: 8px; margin-bottom: 8px; border-radius: 6px;
+            background: rgba(255,255,255,0.05);
+        }
+        .slot-avatar {
+            width: 40px; height: 40px; border-radius: 50%; background: #444; display: flex; align-items: center;
+            justify-content: center; font-size: 18px;
+        }
+        .slot-name { color: #ccc; font-size: 14px; }
+        .ai-badge {
+            font-size: 11px; background: #666; color: #fff; padding: 2px 6px; border-radius: 4px; margin-left: auto;
+        }
+        .empty-slot { color: #555; font-style: italic; text-align: center; padding: 10px; }
+        .ai-note {
+            color: #ffd700; font-size: 14px; margin-bottom: 30px; text-align: center; max-width: 400px;
+        }
+        .found-btn {
+            padding: 15px 50px; font-size: 20px; font-weight: bold; background: linear-gradient(135deg, #27ae60, #2ecc71);
+            border: none; border-radius: 8px; color: white; cursor: pointer; transition: all 0.3s; display: none;
+        }
+        .found-btn.show { display: block; }
+        .found-btn:hover { transform: scale(1.05); }
+        .back-btn {
+            margin-top: 20px; padding: 10px 25px; font-size: 16px; background: #444; border: none; border-radius: 6px;
+            color: white; cursor: pointer;
+        }
+
+        /* ========== HERO SELECTION SCREEN ========== */
+        #hero-selection {
+            background: linear-gradient(180deg, #050518, #101030, #050518); padding: 20px; overflow: hidden;
+        }
+        .hs-top {
+            display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;
+        }
+        .hs-title { font-size: 28px; color: #ffd700; font-weight: bold; }
+        .hs-timer-box {
+            display: flex; align-items: center; gap: 10px; background: rgba(0,0,0,0.6);
+            padding: 8px 20px; border-radius: 30px; border: 2px solid rgba(255,215,0,0.4);
+        }
+        .hs-timer-text { color: #fff; font-size: 16px; }
+        .hs-timer { font-size: 32px; font-weight: bold; color: #ffd700; min-width: 50px; text-align: center; }
+        .hero-main-container { display: flex; gap: 20px; height: calc(100vh - 100px); }
+        .team-slots-left { display: flex; flex-direction: column; gap: 10px; width: 130px; }
+        .hero-slot {
+            width: 120px; height: 140px; background: rgba(20,20,45,0.7); border: 2px solid rgba(255,255,255,0.15);
+            border-radius: 10px; display: flex; align-items: center; justify-content: center;
+            overflow: hidden;
+        }
+        .hero-slot.selected-by-me { border-color: #ffd700; box-shadow: 0 0 10px rgba(255,215,0,0.3); }
+        .hero-slot img { width: 100%; height: 100%; object-fit: cover; }
+        .slot-empty { color: #555; font-size: 30px; }
+        .hero-preview-large {
+            flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+        }
+        .preview-img { max-width: 400px; max-height: 500px; border-radius: 12px; border: 4px solid #ffd700; box-shadow: 0 0 30px rgba(255,215,0,0.3); }
+        .preview-name { font-size: 36px; color: #ffd700; margin-top: 20px; font-weight: bold; }
+        .preview-role { font-size: 18px; color: #87ceeb; margin-top: 5px; }
+        .hero-grid-right { width: 380px; overflow-y: auto; padding-right: 10px; }
+        .hero-grid-right h3 { color: #fff; margin-bottom: 15px; font-size: 18px; }
+        .hero-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+        .hero-card {
+            aspect-ratio: 3/4; border-radius: 8px; overflow: hidden; cursor: pointer; border: 3px solid transparent;
+            transition: all 0.25s ease;
+        }
+        .hero-card:hover { transform: translateY(-3px); border-color: rgba(255,215,0,0.5); }
+        .hero-card.selected { border-color: #ffd700; box-shadow: 0 0 15px rgba(255,215,0,0.4); }
+        .hero-card img { width: 100%; height: 100%; object-fit: cover; }
+        .hero-card-name {
+            position: absolute; bottom: 0; left: 0; right: 0; background: rgba(0,0,0,0.7); color: #fff;
+            font-size: 12px; padding: 4px; text-align: center;
+        }
+        .card-wrap { position: relative; }
+        .hs-buttons {
+            position: absolute; bottom: 30px; right: 30px; display: flex; gap: 15px;
+        }
+        .hs-button {
+            padding: 12px 30px; font-size: 18px; font-weight: bold; border: none; border-radius: 8px; cursor: pointer;
+        }
+        .lock-btn { background: linear-gradient(135deg, #27ae60, #2ecc71); color: white; }
+        .start-btn { background: linear-gradient(135deg, #ffd700, #ff8c00); color: #222; display: none; }
+        .start-btn.show { display: block; }
+
+        /* ========== BATTLE MAP SCREEN ========== */
+        #battle-screen { background: #111; }
+        .battle-map { width: 100%; height: 100%; object-fit: cover; }
+        .battle-ui { position: absolute; inset: 0; pointer-events: none; }
+        .battle-top {
+            position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+            display: flex; align-items: center; gap: 25px; background: rgba(0,0,0,0.6);
+            padding: 8px 25px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.2);
+        }
+        .score-blue { color: #42a5f5; font-size: 20px; font-weight: bold; }
+        .score-red { color: #ef5350; font-size: 20px; font-weight: bold; }
+        .game-time { color: #ffd700; font-size: 22px; font-weight: bold; }
+        .minimap {
+            position: absolute; top: 10px; left: 10px; width: 180px; height: 130px;
+            background: rgba(0,0,0,0.5); border: 2px solid rgba(255,215,0,0.4); border-radius: 8px;
+            overflow: hidden;
+        }
+        .minimap img { width: 100%; height: 100%; object-fit: cover; }
+        .bottom-ui { position: absolute; bottom: 15px; left: 0; right: 0; display: flex; justify-content: space-between; padding: 0 20px; pointer-events: auto; }
+        .skills-right { display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
+        .skill-row { display: flex; gap: 8px; }
+        .skill-btn {
+            width: 60px; height: 60px; background: rgba(0,0,0,0.6); border: 2px solid #ffd700; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center; font-size: 22px; color: white;
+        }
+        .skill-btn.ult { width: 75px; height: 75px; background: rgba(255,200,0,0.3); font-size: 28px; }
+        .back-to-lobby {
+            position: absolute; top: 10px; right: 10px; padding: 8px 15px; background: rgba(0,0,0,0.6);
+            border: 1px solid #888; color: white; border-radius: 6px; cursor: pointer; font-size: 14px;
+            pointer-events: auto;
+        }
+    </style>
 </head>
 <body>
 
-<div id="menu">
- <div class="panel">
-  <h1>KINGDOM OF LEGENDS</h1>
-  <h3>RISE OF GODS</h3>
-  <p>⚔️ 6 VS 6 • 3D MOBA</p>
-  <p>Three lanes • Jungle • Towers • World Boss</p>
-  <button id="start">START GAME</button>
-  <div id="loading">Ready to battle</div>
- </div>
-</div>
+    <!-- ========================================== -->
+    <!-- SCREEN 1: LOADING -->
+    <!-- ========================================== -->
+    <div id="loading-screen" class="screen active">
+        <div style="text-align: center; color: white;">
+            <h1 style="font-size: 42px; color: #ffd700; margin-bottom: 10px;">KINGDOM OF LEGENDS</h1>
+            <h2 style="font-size: 22px; color: #87ceeb; margin-bottom: 40px;">RISE OF GODS</h2>
+            <div class="loading-bar-container"><div class="loading-bar"></div></div>
+            <p class="loading-text pulse">LOADING GAME...</p>
+        </div>
+    </div>
 
-<div id="hud">
- <div id="top">🔵 BLUE 0 &nbsp; <span id="time">00:00</span> &nbsp; 0 RED 🔴</div>
- <canvas id="map" width="180" height="180"></canvas>
- <div id="msg">BATTLE START!</div>
- <div id="health">IGNAR HP<div id="bar"><div id="hp"></div></div></div>
- <div id="controls">
-  <div id="joy"><div id="knob"></div></div>
-  <div class="actions">
-   <button class="act" id="s1">SKILL 1</button>
-   <button class="act" id="s2">SKILL 2</button>
-   <button class="act" id="ult">ULTIMATE</button>
-   <button class="act big" id="atk">ATTACK</button>
-  </div>
- </div>
-</div>
+    <!-- ========================================== -->
+    <!-- SCREEN 2: MAIN LOBBY -->
+    <!-- ========================================== -->
+    <div id="main-lobby" class="screen">
+        <div class="lobby-content">
+            <div class="profile-top">
+                <div class="avatar">🔥</div>
+                <div class="player-info">
+                    <h2>Newgate</h2>
+                    <div class="player-rank">🏅 BEGINNER</div>
+                </div>
+            </div>
+            <div class="currency-top">
+                <div class="cur-box">💰 642,155</div>
+                <div class="cur-box">💎 165,800</div>
+            </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.128.0/three.min.js"></script>
-<script>
-(function(){
-'use strict';
-const $=id=>document.getElementById(id);
-let scene,camera,renderer,player,clock;
-let running=false,elapsed=0,joyX=0,joyY=0,lastAttack=0;
-let heroes=[],monsters=[],towers=[],cores=[],effects=[];
-let hp=1000;
-const blue=0x168cff,red=0xe93648;
-const material=c=>new THREE.MeshStandardMaterial({color:c,roughness:.75});
-const blueMat=material(blue),redMat=material(red);
-const stone=material(0x777d79),road=material(0xb1a88e);
-const green=material(0x246c3b),gold=material(0xffc94d);
+            <h1 class="game-logo">KINGDOM OF LEGENDS</h1>
+            <p class="game-sub">RISE OF GODS</p>
 
-function mesh(geometry,mat,x,y,z,parent){
- const o=new THREE.Mesh(geometry,mat);
- o.position.set(x,y,z);
- (parent||scene).add(o);
- return o;
-}
-function box(w,h,d,mat,x,y,z,parent){
- return mesh(new THREE.BoxGeometry(w,h,d),mat,x,y,z,parent);
-}
-function group(x,z){
- const g=new THREE.Group();
- g.position.set(x,0,z);scene.add(g);return g;
-}
-function makeHero(x,z,color,team,name){
- const g=group(x,z),armor=material(color),dark=material(0x202638);
- mesh(new THREE.CylinderGeometry(.32,.43,.8,9),armor,0,.7,0,g);
- mesh(new THREE.SphereGeometry(.25,12,12),material(0xe8b991),0,1.3,0,g);
- mesh(new THREE.SphereGeometry(.27,12,12),dark,0,1.48,0,g);
- box(.14,.85,.14,gold,.48,.95,0,g);
- const cape=box(.55,.9,.12,armor,0,.7,-.38,g);
- cape.rotation.x=-.1;
- g.userData={team,name,hp:1000,max:1000,kind:'hero'};
- heroes.push(g);return g;
-}
-function makeTower(x,z,team){
- const g=group(x,z),m=team===0?blueMat:redMat;
- mesh(new THREE.CylinderGeometry(1.15,1.4,.5,8),stone,0,.25,0,g);
- mesh(new THREE.CylinderGeometry(.45,.7,2,8),m,0,1.4,0,g);
- mesh(new THREE.OctahedronGeometry(.65),gold,0,2.7,0,g);
- g.userData={team,hp:1800,max:1800,kind:'tower',cool:0};
- towers.push(g);
-}
-function makeCore(x,z,team){
- const g=group(x,z),m=team===0?blueMat:redMat;
- mesh(new THREE.CylinderGeometry(2,2.5,1,8),stone,0,.5,0,g);
- mesh(new THREE.OctahedronGeometry(1.7,1),m,0,2,0,g);
- const ring=mesh(new THREE.TorusGeometry(2.5,.13,8,32),gold,0,1,0,g);
- ring.rotation.x=Math.PI/2;
- g.userData={team,hp:6000,max:6000,kind:'core'};
- cores.push(g);
-}
-function makeMonster(x,z,name,color,size,boss){
- const g=group(x,z),m=material(color);
- mesh(new THREE.DodecahedronGeometry(size,1),m,0,size,0,g);
- mesh(new THREE.SphereGeometry(size*.48,12,12),material(0x171725),0,size*1.85,0,g);
- for(let side of [-1,1]){
-  const horn=mesh(new THREE.ConeGeometry(size*.2,size*.8,6),gold,side*size*.65,size*2.2,0,g);
-  horn.rotation.z=side*.5;
-  box(size*.35,size*.9,size*.4,m,side*size*.5,.4,0,g);
- }
- g.userData={team:2,kind:'monster',name,hp:boss?12000:1800,max:boss?12000:1800,boss:!!boss};
- monsters.push(g);
-}
-function tree(x,z){
- const g=group(x,z);
- mesh(new THREE.CylinderGeometry(.16,.28,1.4,7),material(0x69442b),0,.7,0,g);
- for(let i=0;i<3;i++){
-  mesh(new THREE.SphereGeometry(.7-i*.1,9,8),material(i%2?0x155b34:0x287b43),0,1.35+i*.4,0,g);
- }
-}
-function build(){
- if(typeof THREE==='undefined')throw Error('Hindi ma-load ang 3D engine. Suriin ang internet connection.');
- scene=new THREE.Scene();
- scene.background=new THREE.Color(0x8bc8ed);
- scene.fog=new THREE.Fog(0x8bc8ed,75,145);
- camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.1,200);
- camera.position.set(0,48,48);
- renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});
- renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
- renderer.setSize(innerWidth,innerHeight);
- renderer.shadowMap.enabled=true;
- document.body.appendChild(renderer.domElement);
- scene.add(new THREE.HemisphereLight(0xe1f4ff,0x33422d,2));
- const sun=new THREE.DirectionalLight(0xffffff,2);
- sun.position.set(-30,55,30);scene.add(sun);
+            <div class="mode-buttons">
+                <button class="mode-btn classic-btn" onclick="startClassic()">⚔️ CLASSIC</button>
+                <button class="mode-btn ranked-btn" onclick="startRanked()">🏆 RANKED</button>
+            </div>
 
- mesh(new THREE.PlaneGeometry(100,100),material(0x315c3b),0,-.12,0).rotation.x=-Math.PI/2;
+            <div class="rank-info">
+                <h3>🏆 YOUR RANK PROGRESS</h3>
+                <div class="rank-list">
+                    <span class="rank-tag beginner">BEGINNER</span>
+                    <span class="rank-tag warrior">WARRIOR</span>
+                    <span class="rank-tag elite">ELITE</span>
+                    <span class="rank-tag master">MASTER</span>
+                    <span class="rank-tag grandmaster">GRANDMASTER</span>
+                </div>
+            </div>
+        </div>
+    </div>
 
- // Three lanes and central river
- [-27,0,27].forEach(z=>box(90,.15,5,road,0,.05,z));
- box(13,.1,100,material(0x087ba5),0,.02,0);
- [-27,0,27].forEach(z=>box(17,.2,6,road,0,.2,z));
+    <!-- ========================================== -->
+    <!-- SCREEN 3: MATCHMAKING -->
+    <!-- ========================================== -->
+    <div id="matchmaking-screen" class="screen">
+        <h2 class="match-title" id="mode-title">🔍 FINDING MATCH...</h2>
+        <p class="searching-text pulse" id="search-status">Searching for players...</p>
 
- // Jungle
- for(let i=0;i<100;i++){
-  let x=(Math.random()-.5)*90,z=(Math.random()-.5)*90;
-  if(Math.abs(x)<9)continue;
-  if([-27,0,27].some(a=>Math.abs(z-a)<4))continue;
-  tree(x,z);
- }
- for(let i=0;i<24;i++){
-  const x=(Math.random()-.5)*85,z=(Math.random()-.5)*85;
-  if(Math.abs(x)<9)continue;
-  mesh(new THREE.DodecahedronGeometry(1+Math.random()),stone,x,.6,z);
- }
-
- // Bases and towers
- makeCore(-40,0,0);makeCore(40,0,1);
- [-27,0,27].forEach(z=>{
-  makeTower(-29,z,0);makeTower(-18,z,0);
-  makeTower(18,z,1);makeTower(29,z,1);
- });
-
- // Original jungle monsters
- makeMonster(-12,-17,'MAGMAKOR',0xff572b,1.5);
- makeMonster(12,-17,'CRYSTALON',0x39baff,1.5);
- makeMonster(-12,18,'UMBRAX',0x7929bb,1.5);
- makeMonster(12,18,'THORNAX',0x42b54b,1.5);
- makeMonster(0,0,'ZYRAK',0x8b37ff,2.5,true);
-
- // Six heroes per team
- player=makeHero(-35,4,0xe36b2c,0,'IGNAR');
- const allies=['PYRA','THALOR','NERIA','FROSTHANE','CRYSTALIA'];
- const enemies=['NOCTURN','UMBRIEL','AURELIUS','LUMINA','VALDRIC','SERAPHINA'];
- for(let i=0;i<5;i++){
-  makeHero(-34+(i%3)*2,-10+i*4,[0xb15bff,0x3886c9,0x55d8b5,0x80c9ff,0xe7d16a][i],0,allies[i]);
- }
- for(let i=0;i<6;i++){
-  makeHero(34-(i%3)*2,-10+i*4,[0x7d39d9,0x555f83,0xe0b94b,0x52a5da,0x9d477d,0xe95e52][i],1,enemies[i]);
- }
-}
-function damage(o,n){
- if(!o||!o.visible)return;
- o.userData.hp-=n;
- if(o.userData.hp<=0){
-  o.visible=false;
-  if(o.userData.kind==='monster'){
-   $('msg').textContent=o.userData.name+' DEFEATED!';
-   if(o.userData.boss)$('msg').textContent='ZYRAK DEFEATED!';
-  }
- }
-}
-function effect(pos,color){
- const o=mesh(new THREE.SphereGeometry(.5,10,8),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.8}),pos.x,pos.y+1,pos.z);
- effects.push({o,t:0});
-}
-function attack(){
- if(!running||performance.now()-lastAttack<450)return;
- lastAttack=performance.now();
- let target=null,distance=6;
- [...heroes,...monsters,...towers,...cores].forEach(o=>{
-  if(!o.visible||o===player||o.userData.team===0)return;
-  const d=player.position.distanceTo(o.position);
-  if(d<distance){distance=d;target=o;}
- });
- if(target){damage(target,260);effect(target.position,0xffdc69);}
-}
-function skill(n){
- if(!running)return;
- const radius=n===3?17:9;
- let count=0;
- [...heroes,...monsters,...towers,...cores].forEach(o=>{
-  if(o.visible&&o!==player&&o.userData.team!==0&&player.position.distanceTo(o.position)<radius){
-   damage(o,n===3?900:n===1?450:320);count++;
-  }
- });
- effect(player.position,n===3?0xffbd40:0x56caff);
- $('msg').textContent=['','FLAME STRIKE!','ARCANE BLAST!','DIVINE ULTIMATE!'][n]+' '+count+' HITS';
-}
-function moveAI(dt){
- heroes.forEach(u=>{
-  if(u===player||!u.visible)return;
-  const direction=u.userData.team===0?1:-1;
-  u.position.x+=direction*dt*1.2;
-  if(Math.abs(u.position.x)>42)u.position.x=direction*42;
- });
-}
-function updateMap(){
- const c=$('map'),ctx=c.getContext('2d');
- ctx.clearRect(0,0,180,180);
- ctx.fillStyle='#23513b';ctx.fillRect(0,0,180,180);
- ctx.fillStyle='#087ba5';ctx.fillRect(85,0,10,180);
- ctx.fillStyle='#aaa58d';
- [-27,0,27].forEach(z=>ctx.fillRect(0,90+z*1.4,180,7));
- ctx.fillStyle='#238cff';ctx.fillRect(6,78,13,24);
- ctx.fillStyle='#f33';ctx.fillRect(161,78,13,24);
- heroes.forEach(u=>{
-  if(!u.visible)return;
-  ctx.fillStyle=u.userData.team===0?'#53caff':'#ff5353';
-  ctx.fillRect(90+u.position.x*1.5,90+u.position.z*1.5,4,4);
- });
-}
-function frame(){
- if(!running)return;
- requestAnimationFrame(frame);
- const dt=Math.min(clock.getDelta(),.05);
- elapsed+=dt;
- player.position.x+=joyX*dt*10;
- player.position.z+=joyY*dt*10;
- player.position.x=THREE.MathUtils.clamp(player.position.x,-46,46);
- player.position.z=THREE.MathUtils.clamp(player.position.z,-46,46);
- moveAI(dt);
- camera.position.set(player.position.x,48,player.position.z+48);
- camera.lookAt(player.position.x,0,player.position.z);
- towers.forEach(t=>{
-  t.userData.cool-=dt;
-  if(t.userData.cool<=0){
-   const target=heroes.find(u=>u.visible&&u.userData.team!==t.userData.team&&u.position.distanceTo(t.position)<8);
-   if(target){
-    if(target===player){hp=Math.max(0,hp-35);$('hp').style.width=hp/10+'%';}
-    else damage(target,35);
-    t.userData.cool=1.5;
-   }
-  }
- });
- effects.forEach(e=>{
-  e.t+=dt;e.o.scale.setScalar(1+e.t*2);
-  e.o.material.opacity=Math.max(0,.8-e.t);
- });
- effects=effects.filter(e=>{
-  if(e.t>.5){scene.remove(e.o);return false;}return true;
- });
- $('time').textContent=String(Math.floor(elapsed/60)).padStart(2,'0')+':'+String(Math.floor(elapsed%60)).padStart(2,'0');
- updateMap();
- renderer.render(scene,camera);
-}
-function start(){
- if(running)return;
- $('loading').textContent='Loading battlefield...';
- $('start').disabled=true;
- try{
-  if(typeof THREE==='undefined')throw Error('3D engine unavailable. Check your internet connection.');
-  build();
-  $('menu').style.display='none';
-  $('hud').style.display='block';
-  running=true;clock=new THREE.Clock();frame();
- }catch(err){
-  $('start').disabled=false;
-  $('loading').textContent='ERROR: '+err.message;
-  console.error(err);
- }
-}
-$('start').addEventListener('click',start);
-$('atk').addEventListener('click',attack);
-$('s1').addEventListener('click',()=>skill(1));
-$('s2').addEventListener('click',()=>skill(2));
-$('ult').addEventListener('click',()=>skill(3));
-
-const joy=$('joy'),knob=$('knob');
-joy.addEventListener('pointerdown',e=>{
- joy.setPointerCapture(e.pointerId);moveJoy(e);
-});
-joy.addEventListener('pointermove',e=>{if(e.buttons)moveJoy(e);});
-function moveJoy(e){
- const r=joy.getBoundingClientRect();
- let x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;
- const max=35,len=Math.hypot(x,y);
- if(len>max){x=x/len*max;y=y/len*max;}
- joyX=x/max;joyY=y/max;
- knob.style.left=(r.width/2-22+x)+'px';
- knob.style.top=(r.height/2-22+y)+'px';
-}
-function stopJoy(){
- joyX=joyY=0;
- knob.style.left='31px';knob.style.top='31px';
-}
-joy.addEventListener('pointerup',stopJoy);
-joy.addEventListener('pointercancel',stopJoy);
-window.addEventListener('resize',()=>{
- if(camera&&renderer){
-  camera.aspect=innerWidth/innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth,innerHeight);
- }
-});
-})();
-</script>
-</body>
-</html>
+        <div class="team-container">
+            <div class="team-box blue">
+                <div class="team-title">🔵 YOUR TEAM
