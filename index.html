@@ -1,517 +1,69 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
-<title>Kingdom of Legends 6v6</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Kingdom of Legends: Rise of Gods</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#071426;color:white;font-family:Arial;overflow:hidden}
-button{border:0;border-radius:10px;padding:12px;color:white;background:#176fce;font-weight:bold;cursor:pointer}
-button:active{transform:scale(.94)}
-.screen{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(140deg,#071426,#17456a);padding:12px;overflow:auto;text-align:center}
-.hidden{display:none!important}
-h1{color:#ffd45a;text-shadow:0 3px 12px #000}
-#heroes{display:grid;grid-template-columns:repeat(3,minmax(85px,130px));gap:8px}
-.hero{background:#193b59;border:2px solid #45647e;border-radius:10px;padding:10px;cursor:pointer}
-.hero.selected{border-color:#ffdc49;background:#315d7d}
-.hero span{font-size:30px;display:block}
-#battle{position:absolute;inset:0;display:none}
-canvas{display:block}
-#hud{position:absolute;top:5px;left:0;right:0;text-align:center;text-shadow:1px 2px 4px black;pointer-events:none}
-#hp{color:#8bff9e}
-#controls{position:absolute;bottom:12px;left:8px;right:8px;display:flex;justify-content:space-between;align-items:end;pointer-events:none}
-.group{display:flex;gap:5px;pointer-events:auto}
-.group button{padding:13px 11px;background:#16558c;touch-action:none}
-.group .skill{background:#7536ae;border:2px solid #d7a7ff}
-#notice{position:absolute;top:42%;width:100%;text-align:center;font-size:25px;font-weight:bold;text-shadow:2px 2px 5px black;pointer-events:none}
-.small{font-size:12px;color:#c5d7eb}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#071321;color:#fff;font-family:Arial,sans-serif}
+#game{display:block;width:100%;height:100%;touch-action:none}
+#hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 2px 4px #000}
+.panel{background:#071321cc;border:1px solid #78c8ff66;border-radius:10px;padding:8px 12px}
+#top{position:absolute;top:8px;left:50%;transform:translateX(-50%);display:flex;gap:10px;align-items:center;white-space:nowrap}
+#status{position:absolute;top:10px;left:10px;max-width:38vw;font-size:12px}
+#heroInfo{position:absolute;bottom:12px;left:12px;width:220px}
+.bar{height:9px;background:#263746;border-radius:8px;overflow:hidden;margin:4px 0}.fill{height:100%;width:100%}
+#hp{background:#28d66f}#mana{background:#38a9ff}
+#help{position:absolute;top:10px;right:10px;text-align:right;font-size:12px}
+#skills{position:absolute;right:14px;bottom:15px;display:flex;gap:8px;pointer-events:auto}
+.skill{width:58px;height:58px;border-radius:50%;border:2px solid #b8e6ff;background:radial-gradient(#2672a7,#0a2038);color:white;font-weight:bold;font-size:12px;box-shadow:0 3px 12px #000}
+.skill:active{transform:scale(.94);background:#d08b27}
+#joystick{position:absolute;left:18px;bottom:24px;width:110px;height:110px;border-radius:50%;background:#ffffff22;border:2px solid #ffffff66;pointer-events:auto;touch-action:none}
+#stick{position:absolute;width:45px;height:45px;left:30px;top:30px;border-radius:50%;background:#bdeaff99;border:2px solid white}
+#message{position:absolute;top:23%;left:50%;transform:translateX(-50%);font-size:clamp(20px,4vw,38px);font-weight:bold;color:#ffe28a;text-align:center}
+#overlay{position:fixed;inset:0;background:linear-gradient(#06111ddd,#07182eee);display:flex;align-items:center;justify-content:center;z-index:5;padding:16px}
+#menu{width:min(760px,96vw);max-height:94vh;overflow:auto;background:#10283b;border:1px solid #6dc8ff;border-radius:18px;padding:20px;text-align:center;box-shadow:0 15px 60px #000}
+h1{margin:4px;color:#ffe08a;font-size:clamp(24px,5vw,42px)}#heroes{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:14px 0}
+.hero{background:#193d55;border:1px solid #5d9fbd;border-radius:9px;padding:8px;cursor:pointer;color:white}.hero.selected{outline:3px solid #ffd45d;background:#315a70}
+#start{background:linear-gradient(#ffdc70,#c87921);border:0;border-radius:10px;padding:13px 35px;font-size:18px;font-weight:bold;color:#231600}
+.small{font-size:12px;color:#b9d5e5}
+@media(max-width:600px){#help{display:none}#status{font-size:10px}#heroInfo{width:165px;font-size:12px}#skills{gap:4px;right:7px}.skill{width:49px;height:49px}#joystick{width:94px;height:94px}#stick{left:24px;top:24px}}
 </style>
 </head>
 <body>
-
-<div id="menu" class="screen">
-<h1>⚔ KINGDOM OF LEGENDS ⚔</h1>
-<h2>SUPREME DEITY</h2>
-<p>THE 6 VS 6 BATTLE</p>
-<p class="small">Choose your hero. Defend your base. Destroy the enemy core.</p>
-<button onclick="findMatch()">START GAME</button>
-<p id="status">Ready for battle</p>
-</div>
-
-<div id="selection" class="screen hidden">
-<h1>CHOOSE YOUR HERO</h1>
-<p>12 legendary heroes</p>
-<div id="heroes"></div>
-<p id="heroInfo">Choose your hero.</p>
-<button id="battleBtn" disabled onclick="startGame()">ENTER BATTLE</button>
-</div>
-
-<div id="battle">
+<canvas id="game"></canvas>
 <div id="hud">
-<b>⚔ KINGDOM OF LEGENDS 6V6</b>
-<div id="hp">HP: 1000 | MANA: 500</div>
-<div id="score">BLUE 0 - 0 RED</div>
-<div class="small">Destroy the RED CORE!</div>
+ <div id="status" class="panel">KINGDOM OF LEGENDS · 6v6</div>
+ <div id="top" class="panel"><b id="blueScore">BLUE 0</b><span>⚔</span><b id="redScore">RED 0</b><span id="clock">00:00</span></div>
+ <div id="help" class="panel">WASD / Arrow keys: Move<br>Mouse click / Space: Attack<br>Q · E · R: Skills</div>
+ <div id="heroInfo" class="panel"><b id="heroName">Choose a hero</b><div class="bar"><div id="hp" class="fill"></div></div><div class="bar"><div id="mana" class="fill"></div></div><span id="stats">HP 1000 · Mana 500</span></div>
+ <div id="skills"><button class="skill" id="q">Q<br>SKILL 1</button><button class="skill" id="e">E<br>SKILL 2</button><button class="skill" id="r">R<br>ULT</button><button class="skill" id="atk">⚔<br>ATTACK</button></div>
+ <div id="joystick"><div id="stick"></div></div><div id="message"></div>
 </div>
-<div id="notice"></div>
-<div id="controls">
-<div class="group">
-<button onpointerdown="setMove('left',true)" onpointerup="setMove('left',false)" onpointerleave="setMove('left',false)">◀</button>
-<button onpointerdown="setMove('up',true)" onpointerup="setMove('up',false)" onpointerleave="setMove('up',false)">▲</button>
-<button onpointerdown="setMove('down',true)" onpointerup="setMove('down',false)" onpointerleave="setMove('down',false)">▼</button>
-<button onpointerdown="setMove('right',true)" onpointerup="setMove('right',false)" onpointerleave="setMove('right',false)">▶</button>
-</div>
-<div class="group">
-<button class="skill" onclick="useSkill(1)">SKILL 1</button>
-<button class="skill" onclick="useSkill(2)">SKILL 2</button>
-<button class="skill" onclick="useSkill(3)">ULT</button>
-</div>
-</div>
-</div>
+<div id="overlay"><div id="menu">
+<h1>⚔ KINGDOM OF LEGENDS ⚔</h1><h3>RISE OF GODS · 6 vs 6</h3>
+<p class="small">Pumili ng hero. Ang natitirang kakampi at kalaban ay kontrolado ng AI.</p>
+<div id="heroes"></div><button id="start">START BATTLE</button>
+<p class="small">Wasakin ang enemy towers at core crystal upang manalo. Prototype build · single-player vs AI.</p>
+</div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
-<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
-<script>
-"use strict";
-
-const data=[
-["ARGON","Fighter","⚔",1300,0x267bff],
-["ARGUS","Tank","🛡",1900,0x559bff],
-["SARGON","Mage","🔮",950,0x9b5cff],
-["MAGNA","Mage","🔥",1000,0xff7a25],
-["BEN","Marksman","🏹",900,0x39c9d8],
-["ALIYA","Support","✨",1100,0xff80d5],
-["ANGELO","Fighter","😈",1400,0xff4949],
-["NILSON","Tank","🤖",2000,0xc1c9d8],
-["THUNDER","Fighter","⚡",1450,0xffb52e],
-["SHADOW","Assassin","🌑",1000,0x7039a9],
-["LUNA","Mage","🌙",950,0x75aaff],
-["PHOENIX","Marksman","🦅",1000,0xe7a12b]
+const roster=[
+ ['Ignar','Fighter',0xe45b32],['Pyra','Mage',0xff793d],['Thalor','Tank',0x4b9cbd],
+ ['Neria','Support',0x62d7c4],['Frosthane','Fighter',0x7bc9ff],['Crystalia','Support',0xb5e7ff],
+ ['Nocturn','Mage',0x8c62d6],['Umbriel','Tank',0x554b7c],['Aurelius','Mage',0xffd36a],
+ ['Lumina','Marksman',0xffa7d4],['Valdric','Assassin',0x8ed16b],['Seraphina','Marksman',0xf5df8b]
 ];
-
-let chosen=-1,scene,camera,renderer,player;
-let blue=[],red=[],minions=[],towers=[],boss;
-let running=false,frame=0,blueScore=0,redScore=0;
-let mana=500,keys={},moveState={};
-let projectiles=[],effects=[],lastAttack=0;
-
-const $=id=>document.getElementById(id);
-
-function findMatch(){
- $("status").textContent="Searching for players...";
- setTimeout(()=>{
-  $("status").textContent="Match found! 6 VS 6!";
-  setTimeout(showSelection,600);
- },1600);
-}
-
-function showSelection(){
- $("menu").classList.add("hidden");
- $("selection").classList.remove("hidden");
- const list=$("heroes");
- data.forEach((h,i)=>{
-  const el=document.createElement("div");
-  el.className="hero";
-  el.innerHTML=`<span>${h[2]}</span><b>${h[0]}</b><br>${h[1]}<br><small>HP ${h[3]}</small>`;
-  el.onclick=()=>{
-   chosen=i;
-   document.querySelectorAll(".hero").forEach(x=>x.classList.remove("selected"));
-   el.classList.add("selected");
-   $("heroInfo").textContent=h[0]+" selected!";
-   $("battleBtn").disabled=false;
-  };
-  list.appendChild(el);
- });
-}
-
-function makeUnit(name,x,z,color,hp,team,type="hero"){
- const g=new THREE.Group();
- const mat=new THREE.MeshStandardMaterial({color,roughness:.65});
- const body=new THREE.Mesh(new THREE.CapsuleGeometry(type==="boss"?1:0.55,type==="boss"?1.6:.8,4,8),mat);
- body.position.y=type==="boss"?2.1:1;
- g.add(body);
- const head=new THREE.Mesh(
-  new THREE.SphereGeometry(type==="boss"?.8:.4,16,16),
-  new THREE.MeshStandardMaterial({color:type==="boss"?0xffd33d:0xffd0a0})
- );
- head.position.y=type==="boss"?4:2;
- g.add(head);
- const ring=new THREE.Mesh(
-  new THREE.TorusGeometry(type==="boss"?1.8:.8,.07,8,24),
-  new THREE.MeshBasicMaterial({color:team==="blue"?0x4baaff:0xff4444})
- );
- ring.rotation.x=Math.PI/2;
- ring.position.y=.12;
- g.add(ring);
- g.position.set(x,0,z);
- scene.add(g);
- return {name,mesh:g,hp,maxHp:hp,team,alive:true,type,attack:0};
-}
-
-function makeTower(x,z,team){
- const c=team==="blue"?0x247bff:0xe73535;
- const g=new THREE.Group();
- const base=new THREE.Mesh(
-  new THREE.CylinderGeometry(1.1,1.4,2.5,8),
-  new THREE.MeshStandardMaterial({color:c})
- );
- base.position.y=1.25;
- g.add(base);
- const top=new THREE.Mesh(
-  new THREE.SphereGeometry(.65,12,12),
-  new THREE.MeshStandardMaterial({color:0xffdf74,emissive:0x332000})
- );
- top.position.y=3;
- g.add(top);
- g.position.set(x,0,z);
- scene.add(g);
- return {mesh:g,hp:3000,maxHp:3000,team,alive:true,type:"tower",attack:0};
-}
-
-function addGround(){
- const ground=new THREE.Mesh(
-  new THREE.PlaneGeometry(90,90),
-  new THREE.MeshStandardMaterial({color:0x387943})
- );
- ground.rotation.x=-Math.PI/2;
- scene.add(ground);
-
- [-14,0,14].forEach(z=>{
-  const road=new THREE.Mesh(
-   new THREE.BoxGeometry(80,.12,5),
-   new THREE.MeshStandardMaterial({color:0xa69c7c})
-  );
-  road.position.set(0,.03,z);
-  scene.add(road);
- });
-
- const river=new THREE.Mesh(
-  new THREE.BoxGeometry(5,.1,85),
-  new THREE.MeshStandardMaterial({color:0x258dcc})
- );
- river.position.y=.06;
- scene.add(river);
-
- for(let i=0;i<65;i++){
-  let x=(Math.random()-.5)*82;
-  let z=(Math.random()-.5)*82;
-  if(Math.abs(x)<7)continue;
-  const trunk=new THREE.Mesh(
-   new THREE.CylinderGeometry(.2,.35,1.5,7),
-   new THREE.MeshStandardMaterial({color:0x68452d})
-  );
-  trunk.position.set(x,.75,z);
-  scene.add(trunk);
-  const leaves=new THREE.Mesh(
-   new THREE.ConeGeometry(1.5,3,8),
-   new THREE.MeshStandardMaterial({color:0x176638})
-  );
-  leaves.position.set(x,2.8,z);
-  scene.add(leaves);
- }
-}
-
-function startGame(){
- $("selection").classList.add("hidden");
- $("battle").style.display="block";
-
- try{
-  scene=new THREE.Scene();
-  scene.background=new THREE.Color(0x85b9d5);
-  scene.fog=new THREE.Fog(0x85b9d5,55,125);
-
-  camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.1,200);
-  camera.position.set(-15,27,26);
-
-  renderer=new THREE.WebGLRenderer({antialias:true});
-  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
-  renderer.setSize(innerWidth,innerHeight);
-  renderer.shadowMap.enabled=true;
-  $("battle").prepend(renderer.domElement);
-
-  scene.add(new THREE.HemisphereLight(0xffffff,0x48613c,2));
-  const sun=new THREE.DirectionalLight(0xffffff,2);
-  sun.position.set(-15,30,15);
-  sun.castShadow=true;
-  scene.add(sun);
-
-  addGround();
-
-  blue=[];red=[];towers=[];minions=[];projectiles=[];effects=[];
-  blueScore=0;redScore=0;frame=0;mana=500;
-
-  // Six blue heroes
-  player=makeUnit(data[chosen][0],-27,0,data[chosen][4],data[chosen][3],"blue");
-  blue.push(player);
-
-  for(let i=0;i<5;i++){
-   let h=data[(chosen+i+1)%12];
-   blue.push(makeUnit(h[0],-25+i*1.1,-5-i*2,h[4],h[3],"blue"));
-  }
-
-  // Six red heroes
-  for(let i=0;i<6;i++){
-   let h=data[(i+6)%12];
-   red.push(makeUnit(h[0],25,-8+i*3,h[4],h[3],"red"));
-  }
-
-  // Towers on three lanes
-  [-14,0,14].forEach(z=>{
-   towers.push(makeTower(-19,z,"blue"));
-   towers.push(makeTower(19,z,"red"));
-  });
-
-  // Supreme Deity
-  boss=makeUnit("SUPREME DEITY",0,32,0xffc02b,12000,"neutral","boss");
-
-  running=true;
-  $("notice").textContent="BATTLE START!";
-  setTimeout(()=>$("notice").textContent="",1600);
-  updateHUD();
-  animate();
- }catch(err){
-  running=false;
-  $("notice").textContent="3D ERROR: "+err.message;
- }
-}
-
-function nearest(list,unit,range){
- let target=null,best=range;
- for(const u of list){
-  if(!u.alive)continue;
-  const d=u.mesh.position.distanceTo(unit.mesh.position);
-  if(d<best){best=d;target=u;}
- }
- return target;
-}
-
-function hit(target,damage){
- if(!target||!target.alive)return;
- target.hp-=damage;
- if(target.hp<=0){
-  target.hp=0;
-  target.alive=false;
-  target.mesh.visible=false;
-  if(target.team==="red")blueScore++;
-  if(target.team==="blue")redScore++;
- }
-}
-
-function shoot(from,target,damage,color){
- if(!target||!target.alive)return;
- const mesh=new THREE.Mesh(
-  new THREE.SphereGeometry(.3,8,8),
-  new THREE.MeshBasicMaterial({color})
- );
- mesh.position.copy(from.mesh.position);
- mesh.position.y+=1.4;
- scene.add(mesh);
- projectiles.push({mesh,target,damage});
-}
-
-function movePlayer(){
- if(!player||!player.alive)return;
- let dx=0,dz=0;
- if(keys.w||keys.arrowup||moveState.up)dz-=1;
- if(keys.s||keys.arrowdown||moveState.down)dz+=1;
- if(keys.a||keys.arrowleft||moveState.left)dx-=1;
- if(keys.d||keys.arrowright||moveState.right)dx+=1;
- const length=Math.hypot(dx,dz);
- if(length){
-  player.mesh.position.x+=dx/length*.24;
-  player.mesh.position.z+=dz/length*.24;
- }
- player.mesh.position.x=Math.max(-37,Math.min(37,player.mesh.position.x));
- player.mesh.position.z=Math.max(-38,Math.min(38,player.mesh.position.z));
-}
-
-function aiTurn(unit,opponents){
- if(!unit.alive)return;
- const target=nearest(opponents,unit,30);
- if(!target)return;
- const dx=target.mesh.position.x-unit.mesh.position.x;
- const dz=target.mesh.position.z-unit.mesh.position.z;
- const d=Math.hypot(dx,dz);
- if(d>3){
-  unit.mesh.position.x+=dx/d*.055;
-  unit.mesh.position.z+=dz/d*.055;
- }else if(frame%50===0){
-  shoot(unit,target,35,unit.team==="blue"?0x55aaff:0xff4444);
- }
-}
-
-function useSkill(n){
- if(!running||!player.alive)return;
- const costs=[0,60,100,180];
- if(mana<costs[n]){
-  notify("NOT ENOUGH MANA");
-  return;
- }
- mana-=costs[n];
- const ranges=[0,9,13,18];
- const damage=[0,220,360,750];
- const target=nearest(red,player,ranges[n]);
- if(target){
-  hit(target,damage[n]);
-  notify(["","MAGIC STRIKE!","POWER BLAST!","SUPREME ULTIMATE!"][n]);
- }else{
-  notify("NO ENEMY IN RANGE");
- }
- updateHUD();
-}
-
-function notify(msg){
- $("notice").textContent=msg;
- clearTimeout(notify.timer);
- notify.timer=setTimeout(()=>$("notice").textContent="",900);
-}
-
-function updateHUD(){
- if(!player)return;
- $("hp").textContent=
- "HP: "+Math.ceil(player.hp)+" / "+player.maxHp+
- " | MANA: "+mana;
- $("score").textContent=
- "BLUE "+blueScore+" - "+redScore+" RED";
-}
-
-function spawnMinion(team,lane){
- const x=team==="blue"?-30:30;
- const z=lane;
- const u=makeUnit("Minion",x,z,team==="blue"?0x61aaff:0xff7777,250,team,"minion");
- minions.push(u);
-}
-
-function gameUpdate(){
- frame++;
- movePlayer();
-
- blue.forEach(u=>{if(u!==player)aiTurn(u,red);});
- red.forEach(u=>aiTurn(u,blue));
-
- // Towers attack approaching enemies
- towers.forEach(t=>{
-  if(!t.alive)return;
-  const opponents=t.team==="blue"?red:blue;
-  const target=nearest(opponents,t,13);
-  if(target&&frame%70===0)shoot(t,target,90,0xffe36a);
- });
-
- // Minion waves
- if(frame%260===0){
-  [-14,0,14].forEach(z=>{
-   spawnMinion("blue",z);
-   spawnMinion("red",z);
-  });
- }
-
- minions.forEach(m=>{
-  if(!m.alive)return;
-  const opponents=m.team==="blue"?red:blue;
-  const target=nearest(opponents,m,5);
-  if(target){
-   if(frame%60===0)hit(target,25);
-  }else{
-   m.mesh.position.x+=m.team==="blue"?.07:-.07;
-  }
- });
-
- // Boss
- if(boss.alive){
-  const target=nearest([...blue,...red],boss,13);
-  if(target&&frame%75===0)hit(target,100);
- }
-
- // Projectile movement
- projectiles.forEach(p=>{
-  if(!p.target.alive){scene.remove(p.mesh);p.done=true;return;}
-  const destination=p.target.mesh.position.clone();
-  destination.y+=1.3;
-  const direction=destination.sub(p.mesh.position);
-  if(direction.length()<.8){
-   hit(p.target,p.damage);
-   scene.remove(p.mesh);
-   p.done=true;
-  }else{
-   direction.normalize();
-   p.mesh.position.addScaledVector(direction,.7);
-  }
- });
- projectiles=projectiles.filter(p=>!p.done);
-
- if(frame%60===0){
-  mana=Math.min(500,mana+12);
-  if(player.alive)player.hp=Math.min(player.maxHp,player.hp+8);
-  updateHUD();
- }
-
- // Follow player
- camera.position.set(
-  player.mesh.position.x-8,
-  27,
-  player.mesh.position.z+24
- );
- camera.lookAt(player.mesh.position.x,0,player.mesh.position.z);
-
- if(!player.alive){
-  running=false;
-  notify("YOUR HERO HAS FALLEN!");
-  setTimeout(endGame,1300);
- }
- if(red.every(x=>!x.alive)){
-  running=false;
-  setTimeout(endGame,700);
- }
- if(blue.every(x=>!x.alive)){
-  running=false;
-  setTimeout(endGame,700);
- }
- updateHUD();
-}
-
-function endGame(){
- $("notice").textContent=
- blue.every(x=>!x.alive)?"RED TEAM WINS!":"BLUE TEAM WINS!";
- $("notice").textContent=red.every(x=>!x.alive)?"VICTORY!":$("notice").textContent;
- setTimeout(()=>{
-  $("battle").style.display="none";
-  $("menu").classList.remove("hidden");
-  $("status").textContent="Battle finished. Start a new match!";
-  if(renderer){
-   renderer.dispose();
-   renderer.domElement.remove();
-   renderer=null;
-  }
- },2200);
-}
-
-function animate(){
- if(!running)return;
- requestAnimationFrame(animate);
- gameUpdate();
- renderer.render(scene,camera);
-}
-
-function setMove(direction,value){
- moveState[direction]=value;
-}
-
-document.addEventListener("keydown",e=>{
- keys[e.key.toLowerCase()]=true;
-});
-document.addEventListener("keyup",e=>{
- keys[e.key.toLowerCase()]=false;
-});
-
-window.addEventListener("resize",()=>{
- if(renderer&&camera){
-  camera.aspect=innerWidth/innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth,innerHeight);
- }
-});
-</script>
-</body>
-</html>
- 
+const lineups=[['Aurelius','Ignar','Seraphina','Thalor','Neria','Valdric'],['Nocturn','Frosthane','Lumina','Umbriel','Pyra','Crystalia']];
+let selected='Aurelius',running=false,elapsed=0,blueKills=0,redKills=0,player=null,units=[],towers=[],minions=[],last=performance.now(),keys={},joy={x:0,y:0};
+const canvas=document.querySelector('#game');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x91c5d0);scene.fog=new THREE.Fog(0x91c5d0,55,125);
+const camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.1,200);camera.position.set(0,30,34);camera.lookAt(0,0,0);
+scene.add(new THREE.HemisphereLight(0xd8f2ff,0x30452a,2));
+const sun=new THREE.DirectionalLight(0xfff0d2,2.3);sun.position.set(-15,35,12);sun.castShadow=true;scene.add(sun);
+const mat=(c)=>new THREE.MeshStandardMaterial({color:c,roughness:.82});
+function box(parent,x,y,z,sx,sy,sz,color){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat(color));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
+function sphere(parent,x,y,z,r,color){const m=new THREE.Mesh(new THREE.SphereGeometry(r,14,12),mat(color));m.position.set(x,y,z);m.castShadow=true;parent.add(m);return m}
+const battlefieldTexture=new THREE.TextureLoader().load('data:image/webp;base64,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
